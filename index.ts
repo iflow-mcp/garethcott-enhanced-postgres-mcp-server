@@ -26,22 +26,26 @@ const server = new Server(
 const args = process.argv.slice(2);
 const databaseUrl = args[0] || process.env.DATABASE_URL;
 
-if (!databaseUrl) {
-  console.error("Please provide a database URL as a command-line argument or DATABASE_URL environment variable");
-  process.exit(1);
+let resourceBaseUrl: URL | null = null;
+let pool: pg.Pool | null = null;
+
+if (databaseUrl) {
+  resourceBaseUrl = new URL(databaseUrl);
+  resourceBaseUrl.protocol = "postgres:";
+  resourceBaseUrl.password = "";
+
+  pool = new pg.Pool({
+    connectionString: databaseUrl,
+  });
 }
-
-const resourceBaseUrl = new URL(databaseUrl);
-resourceBaseUrl.protocol = "postgres:";
-resourceBaseUrl.password = "";
-
-const pool = new pg.Pool({
-  connectionString: databaseUrl,
-});
 
 const SCHEMA_PATH = "schema";
 
 server.setRequestHandler(ListResourcesRequestSchema, async () => {
+  if (!pool || !resourceBaseUrl) {
+    return { resources: [] };
+  }
+
   const client = await pool.connect();
   try {
     const result = await client.query(
@@ -60,6 +64,10 @@ server.setRequestHandler(ListResourcesRequestSchema, async () => {
 });
 
 server.setRequestHandler(ReadResourceRequestSchema, async (request) => {
+  if (!pool) {
+    throw new Error("Database connection not available");
+  }
+
   const resourceUrl = new URL(request.params.uri);
 
   const pathComponents = resourceUrl.pathname.split("/");
@@ -263,6 +271,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
 });
 
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
+  if (!pool) {
+    throw new Error("Database connection not available. Please provide a database URL as a command-line argument or DATABASE_URL environment variable");
+  }
+
   if (request.params.name === "query") {
     const sql = request.params.arguments?.sql as string;
 

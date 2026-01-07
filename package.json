@@ -1,5 +1,5 @@
 {
-  "name": "enhanced-postgres-mcp-server",
+  "name": "@iflow-mcp/garethcott-enhanced-postgres-mcp-server",
   "version": "1.0.0",
   "description": "Enhanced PostgreSQL MCP server with read and write capabilities. Based on @modelcontextprotocol/server-postgres by Anthropic.",
   "license": "MIT",
